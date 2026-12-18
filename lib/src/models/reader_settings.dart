@@ -1,0 +1,114 @@
+import 'package:equatable/equatable.dart';
+
+/// Reading layout: vertical scroll, or horizontal pages left-to-right /
+/// right-to-left.
+enum ReaderDirection {
+  vertical,
+  horizontalLtr,
+  horizontalRtl;
+
+  bool get isHorizontal => this != ReaderDirection.vertical;
+  bool get isRightToLeft => this == ReaderDirection.horizontalRtl;
+
+  static ReaderDirection fromName(String? name) {
+    return ReaderDirection.values.firstWhere(
+      (direction) => direction.name == name,
+      orElse: () => ReaderDirection.vertical,
+    );
+  }
+}
+
+/// Horizontal page-turn animations.
+enum ReaderPageTurn {
+  none,
+  cover,
+  coverFade,
+
+  /// Depth/3D book-like rotation.
+  curl,
+
+  /// A page corner lifts and peels away.
+  peel,
+  translate;
+
+  static ReaderPageTurn fromName(String? name) {
+    return ReaderPageTurn.values.firstWhere(
+      (value) => value.name == name,
+      orElse: () => ReaderPageTurn.none,
+    );
+  }
+}
+
+class ReaderSettings extends Equatable {
+  final ReaderDirection direction;
+
+  /// Whether [direction] applies only to the current work (host-defined).
+  final bool perNovel;
+
+  final bool autoNextChapter;
+  final double horizontalMargin;
+  final double verticalMargin;
+  final bool volumeKeysPageTurn;
+  final bool showOriginalBlank;
+  final bool firstLineIndent;
+  final bool showChapterActions;
+  final bool allowTextSelection;
+  final ReaderPageTurn pageTurn;
+
+  const ReaderSettings({
+    this.direction = ReaderDirection.vertical,
+    this.perNovel = false,
+    this.autoNextChapter = true,
+    this.horizontalMargin = 20,
+    this.verticalMargin = 12,
+    this.volumeKeysPageTurn = true,
+    this.showOriginalBlank = false,
+    this.firstLineIndent = true,
+    this.showChapterActions = true,
+    this.allowTextSelection = false,
+    this.pageTurn = ReaderPageTurn.none,
+  });
+
+  ReaderSettings copyWith({
+    ReaderDirection? direction,
+    bool? perNovel,
+    bool? autoNextChapter,
+    double? horizontalMargin,
+    double? verticalMargin,
+    bool? volumeKeysPageTurn,
+    bool? showOriginalBlank,
+    bool? firstLineIndent,
+    bool? showChapterActions,
+    bool? allowTextSelection,
+    ReaderPageTurn? pageTurn,
+  }) {
+    return ReaderSettings(
+      direction: direction ?? this.direction,
+      perNovel: perNovel ?? this.perNovel,
+      autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      horizontalMargin: horizontalMargin ?? this.horizontalMargin,
+      verticalMargin: verticalMargin ?? this.verticalMargin,
+      volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
+      showOriginalBlank: showOriginalBlank ?? this.showOriginalBlank,
+      firstLineIndent: firstLineIndent ?? this.firstLineIndent,
+      showChapterActions: showChapterActions ?? this.showChapterActions,
+      allowTextSelection: allowTextSelection ?? this.allowTextSelection,
+      pageTurn: pageTurn ?? this.pageTurn,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+        direction,
+        perNovel,
+        autoNextChapter,
+        horizontalMargin,
+        verticalMargin,
+        volumeKeysPageTurn,
+        showOriginalBlank,
+        firstLineIndent,
+        showChapterActions,
+        allowTextSelection,
+        pageTurn,
+      ];
+}

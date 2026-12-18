@@ -1,0 +1,10 @@
+{
+    "name": "Masiro Reader",
+    "short_name": "Masiro Reader",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#F3DDB3",
+    "theme_color": "#6750A4",
+    "description": "Example reader page built with masiro_reader.",
+    "orientation": "portrait-primary"
+}

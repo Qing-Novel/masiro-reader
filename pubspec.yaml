@@ -1,0 +1,27 @@
+name: masiro_reader
+description: Reusable Flutter reading-surface components for novel and text websites, extracted from Masiro.
+version: 0.1.0
+homepage: https://github.com/Qing-Novel/masiro-reader
+repository: https://github.com/Qing-Novel/masiro-reader
+issue_tracker: https://github.com/Qing-Novel/masiro-reader/issues
+
+environment:
+  sdk: '>=3.4.4 <4.0.0'
+  flutter: '>=3.29.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  equatable: ^2.0.5
+  cached_network_image: ^3.4.1
+  scrollable_positioned_list: ^0.3.8
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  assets:
+    - assets/reader_themes/

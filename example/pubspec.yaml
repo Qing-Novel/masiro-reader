@@ -1,0 +1,16 @@
+name: masiro_reader_example
+description: Example reader page built with masiro_reader.
+publish_to: none
+
+environment:
+  sdk: '>=3.4.4 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  masiro_reader:
+    path: ../
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
