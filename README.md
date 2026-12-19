@@ -1,6 +1,6 @@
 # Masiro Reader
 
-从 [Masiro](https://github.com/Qing-Novel/masiro) 的阅读页抽出的 Flutter 阅读表面（reading surface）。它专注于**把一章文字排版好、翻动好**，而不是做一个完整的阅读 App。
+从 [Masiro](https://github.com/Qing-Novel/masiro) 的阅读页抽出的 Flutter 阅读组件库。它负责把一章文字排版好、翻动好，并提供文内搜索、文字选择、顶底栏、进度条、章节操作按钮和阅读设置面板等可复用阅读界面。它仍然不是一个完整 App：书源、账号、内容数据和业务逻辑由接入方提供。
 
 - 包名：`masiro_reader`
 - 项目名：**Masiro Reader**
@@ -30,8 +30,13 @@ Masiro Reader 是一个纯 UI 层的阅读组件库。接入方提供一章的�
 - 自动识别正文里的 http(s) 链接并回调给宿主
 - 点击正文图片时回调给宿主
 - 平板/桌面字号倍率与阅读位置换算
+- 文内搜索高亮、命中查找和可跳转的搜索结果
+- 文字选择与上下文菜单（复制 / 全选 / 文内搜索 / 宿主回调）
+- 顶栏、底栏、章节信息、页码/进度、悬浮章节操作按钮
+- 阅读设置面板（方向、边距、字号、翻页、纸张等）
+- `ReaderScaffold`：用回调组合上述组件的完整阅读页
 
-它不负责小说网站的接口、账号 Cookie、登录 WebView、书架、评论、支付、章节列表、离线下载或阅读进度持久化。那些是接入方的业务，**这个组件只提供阅读表面**。
+它不负责小说网站的接口、账号 Cookie、登录 WebView、书架、评论内容与接口、支付、章节列表数据、离线下载或阅读进度持久化。那些是接入方的业务；**组件提供界面与回调，不包含业务实现**。
 
 ## 功能
 
@@ -62,6 +67,30 @@ Masiro Reader 是一个纯 UI 层的阅读组件库。接入方提供一章的�
 - 点击左右两侧翻页，点击中间可回调切换 HUD
 - 拖动到章节边界时，通过 `onBoundary` 通知宿主加载上一章/下一章
 - **翻页动画只在左右模式生效**；上下模式是滚动，不套用上述翻页动画
+
+### 文内搜索与文字选择
+
+- `findReaderSearchHits(ReaderContent, query)`：返回最多 200 条命中，区间是元素内绝对 UTF-16 下标
+- `TextSearchRange` 与 `searchHighlights`：把命中原位高亮，和注音、链接同时分段渲染
+- 点击搜索高亮时先清除高亮；左右翻页区仍然翻页，中间区域只清除，不呼出 HUD
+- `ReaderSearchSheet`：可复用的文内搜索底部面板，键盘开合时保留输入与结果，回车保持查询，点结果返回 `ReaderSearchResult`
+- `ReaderSearchHighlight` / `ReaderSearchController`：宿主可以设置本章高亮区间、清除高亮，并跳到命中位置
+- `TapAwareSelection`：文字选择与普通点击共存；上下文菜单提供复制、全选、文内搜索以及宿主提供的网络搜索/分享回调
+- `ReaderStrings`：内置中文文案，可整体替换或按字段覆盖（也提供 `ReaderStrings.english`）
+
+> 搜索命中使用传入内容的下标。开启首行缩进时，请先用 `applyFirstLineIndent` 处理内容，并用同一份内容渲染与搜索；`ReaderScaffold` 已自动按同一份内容处理。
+
+### HUD 与设置
+
+- `TopBar`：返回、章节标题、文内搜索按钮
+- `BottomBar`：上一章/下一章、章节信息、页码、阅读设置、评论、章节列表回调
+- `ReaderProgressBar`：左右/上下共用的可拖动进度条
+- `PointerAreaIndicator`：点击区域提示
+- `ChapterActionsButton`：可展开的章节操作按钮，动作由接入方提供
+- `SettingsSheet`：方向、边距、字号、首行缩进、原文空行、翻页动画、自动下一章、文本选择、章节操作、音量键和纸张设置
+- `ReaderPaperSettings`：主题/纯色/内置纸张/自定义图片与文字颜色设置；图片选择通过宿主回调提供
+- `ReaderScaffold`：把阅读表面、HUD、搜索、文字选择、设置和进度组合成完整阅读页，所有业务动作走回调
+- `TopBar` / `BottomBar` 等使用 `AnimatedPositioned`，需要放在 `Stack` 中；`ReaderScaffold` 已处理
 
 ### 纸张与主题
 
@@ -112,14 +141,17 @@ lib/
     content/reader_content.dart   # ReaderChapter / ReaderContent / 文本、图片、标题、注音
     models/reader_position.dart   # ReaderPosition
     models/reader_settings.dart   # ReaderDirection / ReaderPageTurn / ReaderSettings
+    localization/reader_strings.dart # ReaderStrings 文案包
+    reader/                       # TopBar / BottomBar / 设置 / 搜索面板 / 选择 / ReaderScaffold
     reader_font.dart              # 字号倍率、字体族、自定义字体注册
     reader_view.dart              # ReaderView：可直接使用的阅读表面
     render/                       # 分页、滚动、仿真翻页、页边阴影、ruby
-    text/                         # 排版、链接、简繁转换
+    search/                       # ReaderSearchSheet / ReaderSearchHighlight
+    text/                         # 排版、链接、简繁转换、文内搜索
     theme/reader_paper.dart       # 纸张与 ReaderBackground
     widgets/cached_image.dart     # 图片缓存封装
-example/                          # 完整阅读页示例（含 HUD、设置面板）
-test/                             # 基础测试
+example/                          # 使用 ReaderScaffold 的完整阅读页示例
+test/                             # 基础、搜索与交互测试
 ```
 
 ## 快速开始
@@ -190,12 +222,43 @@ ReaderView(
 )
 ```
 
+如果不想自己组合，可以直接使用 `ReaderScaffold`：
+
+```dart
+ReaderScaffold<String>(
+  content: _demoChapter.content,
+  title: _demoChapter.title,
+  settings: _settings,
+  fontSize: 18,
+  position: _position,
+  paper: _paper,
+  onPositionChange: (value) => _position = value,
+  onSettingsChanged: (value) => setState(() => _settings = value),
+  onFontSizeChanged: (value) => setState(() => _fontSize = value),
+  onPaperChanged: (value) => setState(() => _paper = value),
+  onBack: () => Navigator.of(context).maybePop(),
+  onBoundary: (next) {
+    // 加载上一章/下一章
+  },
+  canSwitchChapter: (next) => true,
+  onComments: () {
+    // 打开评论页
+  },
+  onChapterList: () {
+    // 打开章节列表
+  },
+)
+```
+
 完整示例见 [`example/lib/main.dart`](example/lib/main.dart)，其中包含：
 
-- 顶栏/底栏 HUD
+- `ReaderScaffold` 组合的完整阅读页
+- 文内搜索面板与搜索高亮
+- 长按文字选择及其复制/全选/搜索/分享回调
+- 顶栏、底栏、章节操作按钮和进度条
 - 字号、方向、翻页动画、纸张切换
 - 上下/左右模式切换
-- 点击中间切换 HUD
+- 点击区域提示
 - 页码/进度显示
 
 运行示例：
@@ -306,17 +369,27 @@ ReaderView(
 
 ### 7. 与完整阅读页的边界
 
-`ReaderView` 提供的是阅读表面，不包含：
+包内同时提供底层 `ReaderView` 和可组合完整页 `ReaderScaffold`。`ReaderScaffold` 已经组合了：
 
-- 书籍/章节列表
+- 阅读表面（`ReaderView`）
+- 顶栏 / 底栏 HUD（`TopBar` / `BottomBar`）
+- 进度条与上下模式竖向进度（`ReaderProgressBar`）
+- 章节操作按钮（`ChapterActionsButton`，动作由宿主提供）
+- 文内搜索面板、搜索高亮（`ReaderSearchSheet` / `TextSearchRange`）
+- 文字选择与上下文菜单（`TapAwareSelection`）
+- 阅读设置面板（`SettingsSheet` / `ReaderPaperSettings`）
+- 点击区域提示（`PointerAreaIndicator`）
+
+仍然不包含、需要接入方提供的内容：
+
+- 书籍内容、章节列表数据、书籍/章节切换的业务请求
 - 账号登录、Cookie、权限
 - 网络请求和错误处理
-- 阅读进度存储
-- 顶栏/底栏 HUD（示例里有，接入方可复用或替换）
-- 设置持久化
-- 评论、打赏、支付、分享等功能
+- 阅读进度与设置持久化
+- 评论内容与接口、点赞、打赏、支付等业务实现
+- 原生分享/系统分享、打开外部链接、选择自定义纸张图片
 
-这些能力由接入方按自己的产品组合。如果你需要完整页面，直接参考 `example/lib/main.dart` 的结构，把 `ReaderView` 换成自己的 HUD 和设置面板即可。
+这些能力通过回调接入。`ReaderScaffold` 的 `onNavigateToChapter`、`onComments`、`onChapterList`、`onWebSearchSelection`、`onShareSelection`、`onPickPaperImage`、`chapterActions` 都是宿主回调，包内不会替你做业务实现。需要更细粒度控制时，可以单独使用 `ReaderView` 和各个组件自己组合。
 
 ## 免责声明
 

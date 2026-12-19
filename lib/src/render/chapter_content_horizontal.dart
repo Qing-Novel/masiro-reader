@@ -49,6 +49,15 @@ class ChapterContentHorizontal extends StatefulWidget {
   final int restoreToken;
   final VoidCallback? onCenterTap;
 
+  /// 文内搜索高亮区间：elementIndex -> 元素内绝对字符区间。
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+  final Color? searchHighlightColor;
+
+  /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
+  /// 中间区域只清除，不呼出 HUD。
+  final bool searchHighlightActive;
+  final VoidCallback? onSearchHighlightTap;
+
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
@@ -83,6 +92,10 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.restoreToken = 0,
     this.showOriginalBlank = false,
     this.centerOnPosition = false,
+    this.searchHighlights,
+    this.searchHighlightColor,
+    this.searchHighlightActive = false,
+    this.onSearchHighlightTap,
   });
 
   @override
@@ -255,6 +268,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   @override
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchHighlights != widget.searchHighlights ||
+        oldWidget.searchHighlightColor != widget.searchHighlightColor) {
+      _pageBodyCache.clear();
+    }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
@@ -621,6 +638,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     final ratio = localPosition.dx / width;
+    final hasSearchHighlight = widget.searchHighlightActive ||
+        (widget.searchHighlights?.isNotEmpty ?? false);
+    if (hasSearchHighlight) {
+      // 搜索高亮：点击正文先清高亮。左右翻页区继续翻页；中间/非翻页区
+      // 只清除，不呼出 HUD。拖拽翻页不经过这里，不当作点击。
+      widget.onSearchHighlightTap?.call();
+    }
     final controller = _controller;
     if (controller == null) {
       return;
@@ -633,7 +657,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       turnPage(true, edge: true);
       return;
     }
-    widget.onCenterTap?.call();
+    if (!hasSearchHighlight) {
+      widget.onCenterTap?.call();
+    }
+  }
+
+  /// 点击取消当前文字选区后，如果落点在左右翻页区则继续翻页。
+  void tapAfterDismiss(Offset localPosition) {
+    _suppressStableAnchor = false;
+    if (_switching || _lastWidth <= 0) {
+      return;
+    }
+    final ratio = localPosition.dx / _lastWidth;
+    if (ratio < 0.3) {
+      turnPage(false, edge: true);
+    } else if (ratio > 0.7) {
+      turnPage(true, edge: true);
+    }
   }
 
   ReaderPageTurn? _loggedPageTurn;
@@ -1100,6 +1140,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       style: style,
       start: fragment.start,
       end: fragment.end,
+      searchRanges: widget.searchHighlights?[fragment.elementIndex],
+      searchHighlightColor: widget.searchHighlightColor,
     );
   }
 }

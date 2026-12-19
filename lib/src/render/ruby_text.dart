@@ -11,12 +11,28 @@ class LinkedRubyText extends StatefulWidget {
   final int? start;
   final int? end;
 
+  /// In-text search ranges for this element, already relative to the element.
+  final List<TextSearchRange>? searchRanges;
+
+  /// In-text search ranges keyed by element index. Used when [searchRanges] is
+  /// null and [elementIndex] is provided.
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+
+  /// Element index used to look up [searchHighlights].
+  final int? elementIndex;
+
+  final Color? searchHighlightColor;
+
   const LinkedRubyText({
     super.key,
     required this.element,
     required this.style,
     this.start,
     this.end,
+    this.searchRanges,
+    this.searchHighlights,
+    this.elementIndex,
+    this.searchHighlightColor,
   });
 
   @override
@@ -44,6 +60,10 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
 
   @override
   Widget build(BuildContext context) {
+    final ranges = widget.searchRanges ??
+        (widget.elementIndex == null
+            ? null
+            : widget.searchHighlights?[widget.elementIndex]);
     return RubyText(
       span: chapterTextSpan(
         widget.element,
@@ -52,6 +72,8 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
         end: widget.end,
         linkColor: Theme.of(context).colorScheme.primary,
         linkRecognizer: _recognizerFor,
+        searchRanges: ranges,
+        searchHighlightColor: widget.searchHighlightColor,
       ),
       rubies: rubyRunsFor(
         widget.element,

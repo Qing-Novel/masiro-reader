@@ -11,8 +11,9 @@ import 'package:masiro_reader/src/theme/reader_paper.dart';
 /// Drop-in reading surface.
 ///
 /// It renders [content] with either the horizontal paginator or the vertical
-/// scroll view and paints the active [ReaderPaper]. Hosts own chrome (top/bottom
-/// bars, settings, chapter navigation) and persistence.
+/// scroll view and paints the active [ReaderPaper]. Hosts can either own their
+/// chrome (top/bottom bars, settings, chapter navigation) or use the bundled
+/// reader chrome / `ReaderScaffold` components.
 class ReaderView extends StatelessWidget {
   final ReaderContent content;
   final ReaderSettings settings;
@@ -30,6 +31,25 @@ class ReaderView extends StatelessWidget {
   final EdgeInsets? padding;
   final Widget? pageTopBar;
   final Widget Function(int index, int total)? pageBottomBarBuilder;
+
+  /// Optional keys that give a host access to the active content state (for
+  /// example to seek, or to continue a page turn after dismissing a
+  /// selection).
+  final GlobalKey<ChapterContentHorizontalState>? horizontalKey;
+  final GlobalKey<ChapterContentScrollState>? scrollKey;
+
+  /// In-text search highlight ranges keyed by element index. The indices must
+  /// refer to the content after first-line indent, which is the same content
+  /// [ReaderView] renders.
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+  final Color? searchHighlightColor;
+
+  /// Whether a search highlight is active. When true, taps clear the highlight
+  /// before any HUD action; sideways taps in horizontal mode still turn pages.
+  final bool searchHighlightActive;
+
+  /// Called when a tap should clear the active search highlight.
+  final VoidCallback? onSearchHighlightTap;
 
   const ReaderView({
     super.key,
@@ -49,6 +69,12 @@ class ReaderView extends StatelessWidget {
     this.padding,
     this.pageTopBar,
     this.pageBottomBarBuilder,
+    this.horizontalKey,
+    this.scrollKey,
+    this.searchHighlights,
+    this.searchHighlightColor,
+    this.searchHighlightActive = false,
+    this.onSearchHighlightTap,
   });
 
   @override
@@ -61,9 +87,12 @@ class ReaderView extends StatelessWidget {
           horizontal: settings.horizontalMargin,
           vertical: settings.verticalMargin,
         );
+    final searchActive =
+        searchHighlightActive || (searchHighlights?.isNotEmpty ?? false);
 
     final child = settings.direction.isHorizontal
         ? ChapterContentHorizontal(
+            key: horizontalKey,
             content: prepared,
             padding: contentPadding,
             position: position,
@@ -82,19 +111,28 @@ class ReaderView extends StatelessWidget {
             openAtEnd: openAtEnd,
             restoreToken: restoreToken,
             showOriginalBlank: settings.showOriginalBlank,
+            searchHighlights: searchHighlights,
+            searchHighlightColor: searchHighlightColor,
+            searchHighlightActive: searchActive,
+            onSearchHighlightTap: onSearchHighlightTap,
           )
         : GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTapUp: onCenterTap == null
+            onTapUp: !searchActive && onCenterTap == null
                 ? null
                 : (details) {
+                    if (searchActive) {
+                      onSearchHighlightTap?.call();
+                      return;
+                    }
                     final width = MediaQuery.sizeOf(context).width;
                     final dx = details.localPosition.dx;
                     if (dx > width * 0.3 && dx < width * 0.7) {
-                      onCenterTap!();
+                      onCenterTap?.call();
                     }
                   },
             child: ChapterContentScroll(
+              key: scrollKey,
               content: prepared,
               padding: contentPadding,
               position: position,
@@ -103,6 +141,8 @@ class ReaderView extends StatelessWidget {
               fontSize: fontSize,
               restoreToken: restoreToken,
               showOriginalBlank: settings.showOriginalBlank,
+              searchHighlights: searchHighlights,
+              searchHighlightColor: searchHighlightColor,
               physics: null,
               onImageTap: onImageTap,
             ),

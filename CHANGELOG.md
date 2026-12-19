@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Add in-text search: `TextSearchRange`, `findReaderSearchHits`, `ReaderSearchHit`, search rendering merged with ruby/link spans.
+- Add `ReaderSearchSheet`, `ReaderSearchResult`, `ReaderSearchHighlight` and `ReaderSearchController` for a reusable search panel and highlight state.
+- Add `TapAwareSelection` with copy/select-all, in-text search and host web-search/share callbacks.
+- Add search highlight tap-to-clear behavior to the horizontal reader surface.
+- Add HUD components: `TopBar`, `BottomBar`, `ReaderProgressBar`, `PointerAreaIndicator`, `ChapterActionsButton`, `SettingsSheet` and `ReaderPaperSettings`.
+- Add `ReaderStrings` (Chinese defaults plus English overrides) so ported chrome has no host localization dependency.
+- Add `ReaderScaffold`, a callback-driven complete reading page composing surface, HUD, search, selection, settings and progress.
+- Update the example to use `ReaderScaffold` and demonstrate search, selection, HUD and settings.
+- Add tests for search hit indices, highlight span mapping/segmentation and search-sheet/highlight tap behavior.
+
 ## 0.1.0
 
 - Initial extraction of Masiro's reader surface.

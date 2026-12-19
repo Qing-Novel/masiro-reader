@@ -79,6 +79,23 @@ BuiltinPaper? builtinPaperById(String? id) {
   return null;
 }
 
+/// Result of a host-side background image picker.
+///
+/// The package cannot read files or fetch images itself; the host picks an
+/// image and supplies an [ImageProvider] plus the brightness information used
+/// for automatic text contrast.
+class ReaderPaperImagePick {
+  final ImageProvider<Object> imageProvider;
+  final bool isDark;
+  final Color averageColor;
+
+  const ReaderPaperImagePick({
+    required this.imageProvider,
+    this.isDark = false,
+    this.averageColor = const Color(0xFF17171B),
+  });
+}
+
 /// 阅读页纸张设置（持久化在 SharedPreferences，会随备份一起导出）。
 class ReaderPaper {
   final ReaderPaperMode mode;

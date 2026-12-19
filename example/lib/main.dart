@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:masiro_reader/masiro_reader.dart';
 
 void main() {
@@ -75,7 +76,11 @@ ReaderContent _demoContent() {
     ),
     ReaderText(
       text:
-          '如果你把这块阅读界面放进已有产品里，建议由应用层管理：书源、登录、章节列表、阅读进度、账号权限、设置持久化，以及上一章下一章。这个组件只负责把一章内容排好、画好、翻动起来。',
+          '示例直接用 ReaderScaffold 组合完整阅读页：顶栏、底栏、进度条、章节操作按钮、设置面板、文内搜索和文字选择都由组件提供，宿主只需要处理业务回调。',
+    ),
+    ReaderText(
+      text:
+          '试试长按正文选择文字：菜单里有复制、全选、文内搜索和分享；顶栏的放大镜可以打开本章搜索面板，点击结果会跳到命中位置并高亮。底栏里可以打开阅读设置。',
     ),
   ];
 
@@ -102,19 +107,15 @@ class _ReaderDemoPageState extends State<ReaderDemoPage> {
   ReaderSettings _settings = const ReaderSettings(
     direction: ReaderDirection.horizontalLtr,
     pageTurn: ReaderPageTurn.peel,
-    firstLineIndent: true,
+    allowTextSelection: true,
   );
-  late int _fontSize = 18;
-  late ReaderPosition _position = readerStartPosition;
-  late ReaderPaper _paper = const ReaderPaper(
+  int _fontSize = 18;
+  ReaderPosition _position = readerStartPosition;
+  ReaderPaper _paper = const ReaderPaper(
     mode: ReaderPaperMode.builtin,
     builtin: 'vine_yellow',
   );
-  bool _hudVisible = true;
-  double _progress = 0;
-  int _pageIndex = 0;
-  int _pageTotal = 0;
-  int _restoreToken = 0;
+  bool _showPointerAreas = false;
 
   @override
   void initState() {
@@ -122,412 +123,103 @@ class _ReaderDemoPageState extends State<ReaderDemoPage> {
     setReaderPaper(_paper);
   }
 
-  void _applySettings(ReaderSettings value) {
-    setState(() {
-      if (value.direction != _settings.direction) {
-        _restoreToken++;
-      }
-      _settings = value;
-      _progress = 0;
-    });
-  }
-
-  void _applyPaper(ReaderPaper value) {
-    setReaderPaper(value);
-    setState(() => _paper = value);
-  }
-
-  void _showBoundary(bool next) {
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(next ? '已到本章末尾，接入方可在这里加载下一章。' : '已到本章开头，接入方可在这里加载上一章。'),
+        content: Text(message),
         duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  Future<void> _showSettings() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (context) => _ReaderSettingsSheet(
-        settings: _settings,
-        fontSize: _fontSize,
-        paper: _paper,
-        onSettingsChanged: _applySettings,
-        onFontSizeChanged: (value) => setState(() => _fontSize = value),
-        onPaperChanged: _applyPaper,
-      ),
+  void _handleBoundary(bool next) {
+    _showMessage(
+      next ? '已到本章末尾，接入方可在这里加载下一章。' : '已到本章开头，接入方可在这里加载上一章。',
     );
+  }
+
+  Future<void> _webSearch(String text) async {
+    await openWebLink(
+      context,
+      Uri.https('www.bing.com', '/search', {'q': text}).toString(),
+    );
+  }
+
+  Future<void> _shareText(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) {
+      return;
+    }
+    _showMessage('已复制选中的文字。');
+  }
+
+  void _handleBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    _showMessage('这是示例首页。');
   }
 
   @override
   Widget build(BuildContext context) {
-    final paper = _paper;
-    final isVertical = !_settings.direction.isHorizontal;
-    final contentPadding = isVertical
-        ? EdgeInsets.fromLTRB(
-            _settings.horizontalMargin,
-            _settings.verticalMargin + 64,
-            _settings.horizontalMargin,
-            _settings.verticalMargin + 64,
-          )
-        : EdgeInsets.symmetric(
-            horizontal: _settings.horizontalMargin,
-            vertical: _settings.verticalMargin,
-          );
-
-    return Scaffold(
-      backgroundColor: paper.surfaceColor(context),
-      body: Stack(
-        children: [
-          ReaderView(
-            content: _demoChapter.content,
-            settings: _settings,
-            fontSize: _fontSize,
-            position: _position,
-            padding: contentPadding,
-            restoreToken: _restoreToken,
-            onPositionChange: (value) => _position = value,
-            onProgressChanged: (value) {
-              if ((value - _progress).abs() > 0.005) {
-                setState(() => _progress = value);
-              }
-            },
-            onPageChanged: (current, total) {
-              if (current != _pageIndex || total != _pageTotal) {
-                setState(() {
-                  _pageIndex = current;
-                  _pageTotal = total;
-                });
-              }
-            },
-            onCenterTap: () => setState(() => _hudVisible = !_hudVisible),
-            onBoundary: _showBoundary,
-            canSwitchChapter: (_) => false,
-          ),
-          if (_hudVisible) _buildHud(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHud(BuildContext context) {
-    final paper = _paper;
-    final foreground = paper.barForeground(context);
-    final barColor = paper.barColor(context).withValues(alpha: 0.94);
-    final horizontal = _settings.direction.isHorizontal;
-    final progress = horizontal
-        ? (_pageTotal == 0 ? 0.0 : (_pageIndex + 1) / _pageTotal)
-        : _progress;
-
     return Stack(
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              color: barColor,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: '返回',
-                    color: foreground,
-                    onPressed: () {
-                      if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('这是示例首页。')),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                  Expanded(
-                    child: Text(
-                      _demoChapter.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: foreground, fontSize: 16),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: '阅读设置',
-                    color: foreground,
-                    onPressed: _showSettings,
-                    icon: const Icon(Icons.tune),
-                  ),
-                ],
+        ReaderScaffold<String>(
+          content: _demoChapter.content,
+          settings: _settings,
+          fontSize: _fontSize,
+          position: _position,
+          title: _demoChapter.title,
+          paper: _paper,
+          topBarActions: [
+            IconButton(
+              tooltip: '点击区域',
+              onPressed: () {
+                setState(() => _showPointerAreas = !_showPointerAreas);
+              },
+              icon: Icon(
+                _showPointerAreas ? Icons.grid_off : Icons.grid_on,
               ),
             ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: SafeArea(
-            top: false,
-            child: Container(
-              color: barColor,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        minHeight: 3,
-                        value: progress,
-                        color: foreground,
-                        backgroundColor: foreground.withValues(alpha: 0.2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    horizontal
-                        ? (_pageTotal == 0
-                            ? '准备中'
-                            : '${_pageIndex + 1} / $_pageTotal')
-                        : '${(progress * 100).round()}%',
-                    style: TextStyle(color: foreground, fontSize: 12),
-                  ),
-                ],
-              ),
+          ],
+          onPositionChange: (value) => _position = value,
+          onSettingsChanged: (value) {
+            setState(() => _settings = value);
+          },
+          onFontSizeChanged: (value) {
+            setState(() => _fontSize = value);
+          },
+          onPaperChanged: (value) {
+            setState(() => _paper = value);
+          },
+          onBoundary: _handleBoundary,
+          canSwitchChapter: (_) => false,
+          onImageTap: (url) => _showMessage('打开图片：$url'),
+          onBack: _handleBack,
+          onComments: () => _showMessage('评论由接入方打开。'),
+          onChapterList: () => _showMessage('章节列表由接入方提供。'),
+          onWebSearchSelection: _webSearch,
+          onShareSelection: _shareText,
+          chapterActions: [
+            ChapterActionItem(
+              icon: Icons.bookmark_add_outlined,
+              label: '书签',
+              onTap: () => _showMessage('书签回调由接入方实现。'),
             ),
-          ),
+            ChapterActionItem(
+              icon: Icons.share_rounded,
+              label: '分享',
+              onTap: () => _showMessage('章节分享回调由接入方实现。'),
+            ),
+          ],
         ),
+        if (_showPointerAreas)
+          Positioned.fill(
+            child: PointerAreaIndicator(direction: _settings.direction),
+          ),
       ],
-    );
-  }
-}
-
-class _ReaderSettingsSheet extends StatefulWidget {
-  final ReaderSettings settings;
-  final int fontSize;
-  final ReaderPaper paper;
-  final ValueChanged<ReaderSettings> onSettingsChanged;
-  final ValueChanged<int> onFontSizeChanged;
-  final ValueChanged<ReaderPaper> onPaperChanged;
-
-  const _ReaderSettingsSheet({
-    required this.settings,
-    required this.fontSize,
-    required this.paper,
-    required this.onSettingsChanged,
-    required this.onFontSizeChanged,
-    required this.onPaperChanged,
-  });
-
-  @override
-  State<_ReaderSettingsSheet> createState() => _ReaderSettingsSheetState();
-}
-
-class _ReaderSettingsSheetState extends State<_ReaderSettingsSheet> {
-  late ReaderSettings settings = widget.settings;
-  late int fontSize = widget.fontSize;
-  late ReaderPaper paper = widget.paper;
-
-  String _directionLabel(ReaderDirection value) {
-    return switch (value) {
-      ReaderDirection.vertical => '上下滚动',
-      ReaderDirection.horizontalLtr => '左右翻页（从左到右）',
-      ReaderDirection.horizontalRtl => '左右翻页（从右到左）',
-    };
-  }
-
-  String _pageTurnLabel(ReaderPageTurn value) {
-    return switch (value) {
-      ReaderPageTurn.none => '默认',
-      ReaderPageTurn.cover => '覆盖',
-      ReaderPageTurn.coverFade => '覆盖（透明）',
-      ReaderPageTurn.curl => '景深',
-      ReaderPageTurn.peel => '仿真',
-      ReaderPageTurn.translate => '平移',
-    };
-  }
-
-  String _paperLabel(ReaderPaperMode value) {
-    return switch (value) {
-      ReaderPaperMode.theme => '跟随主题',
-      ReaderPaperMode.color => '纯色',
-      ReaderPaperMode.builtin => '内置纸张',
-      ReaderPaperMode.image => '自定义图片',
-    };
-  }
-
-  void _setSettings(ReaderSettings value) {
-    setState(() => settings = value);
-    widget.onSettingsChanged(value);
-  }
-
-  void _setFontSize(int value) {
-    setState(() => fontSize = value);
-    widget.onFontSizeChanged(value);
-  }
-
-  void _setPaper(ReaderPaper value) {
-    setState(() => paper = value);
-    widget.onPaperChanged(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final horizontal = settings.direction.isHorizontal;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 12,
-          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    '阅读设置',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<ReaderDirection>(
-                value: settings.direction,
-                decoration: const InputDecoration(labelText: '阅读方向'),
-                items: [
-                  for (final value in ReaderDirection.values)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(_directionLabel(value)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    _setSettings(settings.copyWith(direction: value));
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('字号'),
-                  Expanded(
-                    child: Slider(
-                      value: fontSize.toDouble(),
-                      min: readerMinFontSize.toDouble(),
-                      max: readerMaxFontSize.toDouble(),
-                      divisions: readerMaxFontSize - readerMinFontSize,
-                      label: '$fontSize',
-                      onChanged: (value) => _setFontSize(value.round()),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 28,
-                    child: Text('$fontSize', textAlign: TextAlign.end),
-                  ),
-                ],
-              ),
-              if (horizontal) ...[
-                DropdownButtonFormField<ReaderPageTurn>(
-                  value: settings.pageTurn,
-                  decoration: const InputDecoration(labelText: '左右翻页动画'),
-                  items: [
-                    for (final value in ReaderPageTurn.values)
-                      DropdownMenuItem(
-                        value: value,
-                        child: Text(_pageTurnLabel(value)),
-                      ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      _setSettings(settings.copyWith(pageTurn: value));
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-              ],
-              const Divider(),
-              DropdownButtonFormField<ReaderPaperMode>(
-                value: paper.mode == ReaderPaperMode.image
-                    ? ReaderPaperMode.theme
-                    : paper.mode,
-                decoration: const InputDecoration(labelText: '阅读背景'),
-                items: [
-                  for (final value in ReaderPaperMode.values)
-                    if (value != ReaderPaperMode.image)
-                      DropdownMenuItem(
-                        value: value,
-                        child: Text(_paperLabel(value)),
-                      ),
-                ],
-                onChanged: (value) {
-                  if (value == null) {
-                    return;
-                  }
-                  _setPaper(
-                    switch (value) {
-                      ReaderPaperMode.theme =>
-                        const ReaderPaper(mode: ReaderPaperMode.theme),
-                      ReaderPaperMode.color => const ReaderPaper(
-                          mode: ReaderPaperMode.color,
-                          color: Color(0xFFF3DDB3),
-                        ),
-                      ReaderPaperMode.builtin => const ReaderPaper(
-                          mode: ReaderPaperMode.builtin,
-                          builtin: 'vine_yellow',
-                        ),
-                      ReaderPaperMode.image =>
-                        const ReaderPaper(mode: ReaderPaperMode.theme),
-                    },
-                  );
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('纸张变暗'),
-                value: paper.dark,
-                onChanged: (value) => _setPaper(paper.copyWith(dark: value)),
-              ),
-              const Divider(),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('段首缩进'),
-                value: settings.firstLineIndent,
-                onChanged: (value) =>
-                    _setSettings(settings.copyWith(firstLineIndent: value)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('显示原文空行'),
-                value: settings.showOriginalBlank,
-                onChanged: (value) =>
-                    _setSettings(settings.copyWith(showOriginalBlank: value)),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '本示例只负责阅读表面。书源、账号、章节切换、阅读进度保存与主题持久化由接入方自行提供。',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
