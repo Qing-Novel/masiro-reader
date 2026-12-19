@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:masiro_reader/src/localization/reader_strings.dart';
 import 'package:masiro_reader/src/reader/reader_progress.dart';
