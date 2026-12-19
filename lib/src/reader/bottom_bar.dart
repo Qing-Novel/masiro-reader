@@ -147,7 +147,7 @@ class BottomBar<T> extends StatelessWidget {
                             tooltip: s.previousChapterTooltip,
                             onPressed: prevChapterId == null
                                 ? null
-                                : () => onNavigateTo(prevChapterId!),
+                                : () => onNavigateTo(prevChapterId as T),
                             icon: const Icon(Icons.skip_previous_rounded),
                           ),
                           if (onSettingsClicked != null)
@@ -169,7 +169,7 @@ class BottomBar<T> extends StatelessWidget {
                             tooltip: s.nextChapterTooltip,
                             onPressed: nextChapterId == null
                                 ? null
-                                : () => onNavigateTo(nextChapterId!),
+                                : () => onNavigateTo(nextChapterId as T),
                             icon: const Icon(Icons.skip_next_rounded),
                           ),
                         ],
