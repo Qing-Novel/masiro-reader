@@ -1090,16 +1090,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           final element = widget.content.elements[imageFragments.first
               .elementIndex];
           if (element is ReaderImage) {
-            // 与上下模式一致：点图片进全屏查看器。
-            return GestureDetector(
-              onTap: widget.onImageTap == null
-                  ? null
-                  : () => widget.onImageTap!(element.src),
-              child: CachedImage(
-                url: element.src,
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
+            // 与上下模式一致：点图片交回接入方打开查看器。
+            // 手势只包住实际绘制的图片，页面留白仍交给外层页面手势切
+            // HUD/翻页。
+            return SizedBox.expand(
+              child: FittedBox(
                 fit: BoxFit.contain,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onImageTap == null
+                      ? null
+                      : () => widget.onImageTap!(element.src),
+                  child: CachedImage(
+                    url: element.src,
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
             );
           }
