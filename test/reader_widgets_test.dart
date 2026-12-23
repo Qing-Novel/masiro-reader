@@ -53,6 +53,30 @@ void main() {
     expect(result.hit.end, 5);
   });
 
+  testWidgets('paper settings shows the fixed-background switch',
+      (tester) async {
+    ReaderPaper? changed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ReaderPaperSettings(
+              paper: const ReaderPaper(mode: ReaderPaperMode.builtin),
+              onChanged: (value) => changed = value,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final label = find.text('翻页时固定背景图案');
+    expect(label, findsOneWidget);
+    await tester.ensureVisible(label);
+    await tester.tap(label);
+    await tester.pump();
+    expect(changed?.fixedTurnBackground, isTrue);
+  });
+
   testWidgets('search highlight tap clears it but edge taps still turn the page',
       (tester) async {
     final content = ReaderContent(

@@ -282,6 +282,19 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
               ),
             ],
           ),
+        if (_paper.mode == ReaderPaperMode.builtin ||
+            _paper.mode == ReaderPaperMode.image) ...[
+          const Divider(),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _paper.fixedTurnBackground,
+            title: Text(s.paperFixedTurnBackground),
+            subtitle: Text(s.paperFixedTurnBackgroundHint),
+            onChanged: (value) => _update(
+              _paper.copyWith(fixedTurnBackground: value),
+            ),
+          ),
+        ],
       ],
     );
   }

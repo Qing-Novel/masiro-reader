@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `ReaderPaper.fixedTurnBackground` (default `false`) and the paper-settings switch: built-in paper and custom image backgrounds follow the page during cover/depth/translate turns, or stay fixed when enabled. The host persists the flag.
 - Add in-text search: `TextSearchRange`, `findReaderSearchHits`, `ReaderSearchHit`, search rendering merged with ruby/link spans.
 - Add `ReaderSearchSheet`, `ReaderSearchResult`, `ReaderSearchHighlight` and `ReaderSearchController` for a reusable search panel and highlight state.
 - Add `TapAwareSelection` with copy/select-all, in-text search and host web-search/share callbacks.

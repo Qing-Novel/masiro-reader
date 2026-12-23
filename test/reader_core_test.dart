@@ -40,4 +40,13 @@ void main() {
   test('reader start position is element zero', () {
     expect(readerStartPosition.elementIndex, 0);
   });
+
+  test('paper keeps the fixed-turn-background flag when copied', () {
+    const paper = ReaderPaper(mode: ReaderPaperMode.builtin);
+    expect(paper.fixedTurnBackground, isFalse);
+    expect(
+      paper.copyWith(fixedTurnBackground: true).fixedTurnBackground,
+      isTrue,
+    );
+  });
 }

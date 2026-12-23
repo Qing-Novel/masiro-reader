@@ -112,6 +112,11 @@ class ReaderPaper {
 
   final ReaderPaperFit fit;
 
+  /// 翻页时固定背景图案：true 保持整屏图案不动；false 新页图案随页覆盖旧页。
+  ///
+  /// 接入方负责把这个字段随自己的纸张配置一起持久化。
+  final bool fixedTurnBackground;
+
   /// 深色纸张：在图片上叠一层暗色，文字自动转浅色。
   final bool dark;
 
@@ -142,6 +147,7 @@ class ReaderPaper {
     this.builtin = 'vine_yellow',
     this.imageProvider,
     this.fit = ReaderPaperFit.crop,
+    this.fixedTurnBackground = false,
     this.dark = false,
     this.autoTextColor = true,
     this.textColor = const Color(0xFF1F1F1F),
@@ -349,6 +355,7 @@ class ReaderPaper {
     String? builtin,
     ImageProvider<Object>? imageProvider,
     ReaderPaperFit? fit,
+    bool? fixedTurnBackground,
     bool? dark,
     bool? autoTextColor,
     Color? textColor,
@@ -364,6 +371,7 @@ class ReaderPaper {
       builtin: builtin ?? this.builtin,
       imageProvider: imageProvider ?? this.imageProvider,
       fit: fit ?? this.fit,
+      fixedTurnBackground: fixedTurnBackground ?? this.fixedTurnBackground,
       dark: dark ?? this.dark,
       autoTextColor: autoTextColor ?? this.autoTextColor,
       textColor: textColor ?? this.textColor,

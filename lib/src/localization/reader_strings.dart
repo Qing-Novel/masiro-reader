@@ -72,6 +72,9 @@ class ReaderStrings {
     this.paperGrayscale = '灰度',
     this.paperVineYellow = '羊皮纸',
     this.paperCustomColor = '自定义颜色',
+    this.paperFixedTurnBackground = '翻页时固定背景图案',
+    this.paperFixedTurnBackgroundHint =
+        '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。',
     this.cancel = '取消',
     this.confirm = '确定',
   });
@@ -144,6 +147,8 @@ class ReaderStrings {
   final String paperGrayscale;
   final String paperVineYellow;
   final String paperCustomColor;
+  final String paperFixedTurnBackground;
+  final String paperFixedTurnBackgroundHint;
   final String cancel;
   final String confirm;
 
@@ -216,6 +221,9 @@ class ReaderStrings {
     paperGrayscale: 'Grayscale',
     paperVineYellow: 'Parchment',
     paperCustomColor: 'Custom color',
+    paperFixedTurnBackground: 'Fixed background pattern when turning pages',
+    paperFixedTurnBackgroundHint:
+        'Applies to Cover, Depth and Translate. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).',
     cancel: 'Cancel',
     confirm: 'OK',
   );

@@ -66,6 +66,7 @@ Masiro Reader 是一个纯 UI 层的阅读组件库。接入方提供一章的�
 - 左右模式支持 LTR / RTL
 - 点击左右两侧翻页，点击中间可回调切换 HUD
 - 拖动到章节边界时，通过 `onBoundary` 通知宿主加载上一章/下一章
+- 纸张背景翻页：内置纸张/自定义图片在覆盖、景深、平移时，默认新页背景图案随页面覆盖旧页；`ReaderPaper.fixedTurnBackground = true` 可恢复整屏图案固定样式
 - **翻页动画只在左右模式生效**；上下模式是滚动，不套用上述翻页动画
 
 ### 文内搜索与文字选择
@@ -88,7 +89,7 @@ Masiro Reader 是一个纯 UI 层的阅读组件库。接入方提供一章的�
 - `PointerAreaIndicator`：点击区域提示
 - `ChapterActionsButton`：可展开的章节操作按钮，动作由接入方提供
 - `SettingsSheet`：方向、边距、字号、首行缩进、原文空行、翻页动画、自动下一章、文本选择、章节操作、音量键和纸张设置
-- `ReaderPaperSettings`：主题/纯色/内置纸张/自定义图片与文字颜色设置；图片选择通过宿主回调提供
+- `ReaderPaperSettings`：主题/纯色/内置纸张/自定义图片与文字颜色设置；图片选择通过宿主回调提供；内置纸张/自定义图片下还有「翻页时固定背景图案」开关
 - `ReaderScaffold`：把阅读表面、HUD、搜索、文字选择、设置和进度组合成完整阅读页，所有业务动作走回调
 - `TopBar` / `BottomBar` 等使用 `AnimatedPositioned`，需要放在 `Stack` 中；`ReaderScaffold` 已处理
 
@@ -100,6 +101,7 @@ Masiro Reader 是一个纯 UI 层的阅读组件库。接入方提供一章的�
 - 自定义背景：由接入方传入任意 `ImageProvider`（Asset / Network / Memory）
 - 深色纸张
 - 自定义图片的裁切/完整/拉伸、模糊、灰度
+- 翻页背景跟随：`ReaderPaper.fixedTurnBackground` 默认 `false`，内置纸张/自定义图片在覆盖、景深、平移时由新页图案跟随页面；设为 `true` 固定整屏图案。该字段由接入方随自己的纸张配置持久化
 - 纸张不仅影响背景，也影响顶底栏、文字色和翻页纸背
 
 ### 图片、链接与缓存
@@ -189,6 +191,7 @@ setReaderPaper(
   const ReaderPaper(
     mode: ReaderPaperMode.builtin,
     builtin: 'vine_yellow',
+    // fixedTurnBackground 默认为 false；接入方负责持久化该字段。
   ),
 );
 
