@@ -16,6 +16,8 @@ final ValueNotifier<String?> readerFontFamilyNotifier =
 const double readerNonPhoneFontScale = 26 / 21;
 const int readerMinFontSize = 10;
 const int readerMaxFontSize = 32;
+const double readerMinLineHeight = 1;
+const double readerMaxLineHeight = 2.5;
 
 double readerFontScaleFor({
   required bool desktop,

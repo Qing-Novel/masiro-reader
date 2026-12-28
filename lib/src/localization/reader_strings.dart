@@ -24,6 +24,9 @@ class ReaderStrings {
     this.nextChapterTooltip = '下一章',
     this.chapterList = '章节列表',
     this.fontSize = '字号',
+    this.lineHeight = '行高',
+    this.longPressImage = '长按图片全屏查看',
+    this.longPressImageHint = '关闭后单击图片即可全屏查看',
     this.fontFamily = '字体',
     this.systemFont = '系统默认',
     this.customFont = '导入的字体',
@@ -37,6 +40,7 @@ class ReaderStrings {
     this.directionPerNovelHint = '关闭后，切换方向会应用到所有作品',
     this.readerPageTurn = '左右翻页动画',
     this.pageTurnNone = '默认',
+    this.pageTurnInstant = '无动画',
     this.pageTurnCover = '覆盖',
     this.pageTurnCoverFade = '覆盖（透明）',
     this.pageTurnCurl = '景深',
@@ -75,6 +79,9 @@ class ReaderStrings {
     this.paperFixedTurnBackground = '翻页时固定背景图案',
     this.paperFixedTurnBackgroundHint =
         '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。',
+    this.noNextChapter = '已经是最后一章了',
+    this.noPreviousChapter = '已经是第一章了',
+    this.onlineSettings = '在线设置',
     this.cancel = '取消',
     this.confirm = '确定',
   });
@@ -99,6 +106,9 @@ class ReaderStrings {
   final String nextChapterTooltip;
   final String chapterList;
   final String fontSize;
+  final String lineHeight;
+  final String longPressImage;
+  final String longPressImageHint;
   final String fontFamily;
   final String systemFont;
   final String customFont;
@@ -112,6 +122,7 @@ class ReaderStrings {
   final String directionPerNovelHint;
   final String readerPageTurn;
   final String pageTurnNone;
+  final String pageTurnInstant;
   final String pageTurnCover;
   final String pageTurnCoverFade;
   final String pageTurnCurl;
@@ -149,6 +160,9 @@ class ReaderStrings {
   final String paperCustomColor;
   final String paperFixedTurnBackground;
   final String paperFixedTurnBackgroundHint;
+  final String noNextChapter;
+  final String noPreviousChapter;
+  final String onlineSettings;
   final String cancel;
   final String confirm;
 
@@ -173,6 +187,9 @@ class ReaderStrings {
     nextChapterTooltip: 'Next chapter',
     chapterList: 'Chapters',
     fontSize: 'Font size',
+    lineHeight: 'Line height',
+    longPressImage: 'Long-press image for full screen',
+    longPressImageHint: 'When off, tap an image to open it full screen',
     fontFamily: 'Font',
     systemFont: 'System default',
     customFont: 'Imported font',
@@ -186,6 +203,7 @@ class ReaderStrings {
     directionPerNovelHint: 'When off, changing direction applies everywhere',
     readerPageTurn: 'Page-turn animation',
     pageTurnNone: 'None',
+    pageTurnInstant: 'No animation',
     pageTurnCover: 'Cover',
     pageTurnCoverFade: 'Cover (fade)',
     pageTurnCurl: 'Depth',
@@ -224,6 +242,9 @@ class ReaderStrings {
     paperFixedTurnBackground: 'Fixed background pattern when turning pages',
     paperFixedTurnBackgroundHint:
         'Applies to Cover, Depth and Translate. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).',
+    noNextChapter: 'This is the last chapter.',
+    noPreviousChapter: 'This is the first chapter.',
+    onlineSettings: 'Online settings',
     cancel: 'Cancel',
     confirm: 'OK',
   );

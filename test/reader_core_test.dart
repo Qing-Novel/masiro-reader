@@ -21,6 +21,14 @@ void main() {
     );
     expect(settings.direction.isHorizontal, isTrue);
     expect(settings.pageTurn, ReaderPageTurn.peel);
+    const newSettings = ReaderSettings(
+      pageTurn: ReaderPageTurn.instant,
+      lineHeight: 1.6,
+      longPressImage: true,
+    );
+    expect(newSettings.pageTurn, ReaderPageTurn.instant);
+    expect(newSettings.lineHeight, 1.6);
+    expect(newSettings.longPressImage, isTrue);
   });
 
   test('first line indent prepends two full-width spaces', () {

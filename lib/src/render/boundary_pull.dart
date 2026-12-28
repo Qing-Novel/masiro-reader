@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro_reader/src/localization/reader_strings.dart';
 
 /// 章节边界拉动所处的阶段。
 enum BoundaryPullPhase {
@@ -327,6 +328,8 @@ class ChapterBoundaryHint extends StatelessWidget {
     required this.rtl,
     required this.phase,
     required this.ready,
+    required this.canSwitch,
+    this.strings,
   });
 
   final bool horizontal;
@@ -334,11 +337,40 @@ class ChapterBoundaryHint extends StatelessWidget {
   final bool rtl;
   final BoundaryPullPhase phase;
   final bool ready;
+  final bool canSwitch;
+  final ReaderStrings? strings;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurface;
+    final s = strings ?? const ReaderStrings();
+    if (!canSwitch) {
+      final message = next ? s.noNextChapter : s.noPreviousChapter;
+      final style = theme.textTheme.titleSmall?.copyWith(
+        fontSize: horizontal ? 14 : 15,
+        height: 1.15,
+        color: color,
+      );
+      if (!horizontal) {
+        return IgnorePointer(
+          child: Text(message, textAlign: TextAlign.center, style: style),
+        );
+      }
+      return IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final rune in message.runes)
+              Text(
+                String.fromCharCode(rune),
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+          ],
+        ),
+      );
+    }
     final destination = next ? '下一章' : '上一章';
 
     // 左右模式：右拉/左拉方向受 RTL 影响；上下模式只有上拉/下拉。

@@ -81,6 +81,10 @@ class ReaderScaffold<T> extends StatefulWidget {
   final ValueChanged<bool>? onHudVisibilityChanged;
   final Color? searchHighlightColor;
 
+  /// Optional host-supplied online settings page. When null, no online
+  /// settings entry is shown. The host owns the site/API fields.
+  final WidgetBuilder? onlineSettingsBuilder;
+
   const ReaderScaffold({
     super.key,
     required this.content,
@@ -123,6 +127,7 @@ class ReaderScaffold<T> extends StatefulWidget {
     this.onSelectionChanged,
     this.onHudVisibilityChanged,
     this.searchHighlightColor,
+    this.onlineSettingsBuilder,
   });
 
   @override
@@ -149,6 +154,7 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
       GlobalKey<ChapterContentScrollState>();
   GlobalKey<TapAwareSelectionState> _selectionKey =
       GlobalKey<TapAwareSelectionState>();
+  final ValueNotifier<bool> _longPressImageNotifier = ValueNotifier(false);
 
   @override
   void initState() {
@@ -158,6 +164,7 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
     _paper = widget.paper ?? ReaderPaper.load();
     _position = widget.position;
     _hudVisible = widget.initialHudVisible;
+    _longPressImageNotifier.value = _settings.longPressImage;
     final initialPaper = widget.paper;
     if (initialPaper != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -212,6 +219,7 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
     final directionChanged = next.direction != _settings.direction;
     final indentChanged = next.firstLineIndent != _settings.firstLineIndent;
     _settings = next;
+    _longPressImageNotifier.value = next.longPressImage;
     if (directionChanged) {
       _restoreToken++;
       _resetSelection();
@@ -230,6 +238,7 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
     final indentChanged = next.firstLineIndent != _settings.firstLineIndent;
     setState(() {
       _settings = next;
+      _longPressImageNotifier.value = next.longPressImage;
       if (directionChanged) {
         _restoreToken++;
         _resetSelection();
@@ -379,12 +388,19 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
             fontSize: _fontSize,
             settings: _settings,
             paper: paper,
+            onlineSettingsBuilder: widget.onlineSettingsBuilder,
             onFontSizeChanged: _handleFontSize,
             onDirectionChanged: (direction, perNovel) => _applySettings(
               _settings.copyWith(direction: direction, perNovel: perNovel),
             ),
             onAutoNextChapterChanged: (value) => _applySettings(
               _settings.copyWith(autoNextChapter: value),
+            ),
+            onLineHeightChanged: (value) => _applySettings(
+              _settings.copyWith(lineHeight: value),
+            ),
+            onLongPressImageChanged: (value) => _applySettings(
+              _settings.copyWith(longPressImage: value),
             ),
             onMarginsChanged: (horizontal, vertical) => _applySettings(
               _settings.copyWith(
@@ -451,6 +467,12 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
   }
 
   @override
+  void dispose() {
+    _longPressImageNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final horizontal = _settings.direction.isHorizontal;
     final paper = _paper;
@@ -488,6 +510,8 @@ class _ReaderScaffoldState<T> extends State<ReaderScaffold<T>> {
       onPositionChange: _handlePosition,
       onProgressChanged: _handleProgress,
       onImageTap: widget.onImageTap,
+      strings: widget.strings,
+      longPressImageListenable: _longPressImageNotifier,
       onCenterTap: selectionEnabled && !horizontal ? null : _toggleHud,
       onPageChanged: _handlePageChanged,
       onBoundary: widget.onBoundary,

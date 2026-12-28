@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:masiro_reader/src/localization/reader_strings.dart';
+import 'package:masiro_reader/src/platform.dart';
 import 'package:masiro_reader/src/reader/reader_progress.dart';
 
 const Duration _bottomBarDuration = Duration(milliseconds: 300);
@@ -64,6 +65,45 @@ class BottomBar<T> extends StatelessWidget {
     this.onChapterListClicked,
     this.strings,
   });
+
+  List<Widget> _buildActionButtons(ReaderStrings s) {
+    return [
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        tooltip: s.previousChapterTooltip,
+        onPressed: prevChapterId == null
+            ? null
+            : () => onNavigateTo(prevChapterId as T),
+        icon: const Icon(Icons.skip_previous_rounded),
+      ),
+      if (onSettingsClicked != null)
+        IconButton(
+          iconSize: 28,
+          visualDensity: VisualDensity.compact,
+          tooltip: s.settingsTooltip,
+          onPressed: onSettingsClicked,
+          icon: const Icon(Icons.settings_rounded),
+        ),
+      if (onCommentClicked != null)
+        IconButton(
+          iconSize: 28,
+          visualDensity: VisualDensity.compact,
+          tooltip: s.commentsTooltip,
+          onPressed: onCommentClicked,
+          icon: const Icon(Icons.comment_rounded),
+        ),
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        tooltip: s.nextChapterTooltip,
+        onPressed: nextChapterId == null
+            ? null
+            : () => onNavigateTo(nextChapterId as T),
+        icon: const Icon(Icons.skip_next_rounded),
+      ),
+    ];
+  }
 
   double get _contentHeight =>
       bottomBarHeight +
@@ -141,41 +181,22 @@ class BottomBar<T> extends StatelessWidget {
                     ),
                     SizedBox(
                       height: bottomBarHeight,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          IconButton(
-                            iconSize: 28,
-                            tooltip: s.previousChapterTooltip,
-                            onPressed: prevChapterId == null
-                                ? null
-                                : () => onNavigateTo(prevChapterId as T),
-                            icon: const Icon(Icons.skip_previous_rounded),
-                          ),
-                          if (onSettingsClicked != null)
-                            IconButton(
-                              iconSize: 28,
-                              tooltip: s.settingsTooltip,
-                              onPressed: onSettingsClicked,
-                              icon: const Icon(Icons.settings_rounded),
+                      child: isDesktop
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: _buildActionButtons(s),
+                                ),
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                              children: _buildActionButtons(s),
                             ),
-                          if (onCommentClicked != null)
-                            IconButton(
-                              iconSize: 28,
-                              tooltip: s.commentsTooltip,
-                              onPressed: onCommentClicked,
-                              icon: const Icon(Icons.comment_rounded),
-                            ),
-                          IconButton(
-                            iconSize: 28,
-                            tooltip: s.nextChapterTooltip,
-                            onPressed: nextChapterId == null
-                                ? null
-                                : () => onNavigateTo(nextChapterId as T),
-                            icon: const Icon(Icons.skip_next_rounded),
-                          ),
-                        ],
-                      ),
                     ),
                   ],
                 ),

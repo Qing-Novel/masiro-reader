@@ -18,6 +18,9 @@ class SettingsSheet extends StatefulWidget {
   final ReaderPaper? paper;
 
   final ValueChanged<int>? onFontSizeChanged;
+  final ValueChanged<double>? onLineHeightChanged;
+  final ValueChanged<bool>? onLongPressImageChanged;
+  final WidgetBuilder? onlineSettingsBuilder;
   final void Function(ReaderDirection direction, bool perNovel)?
       onDirectionChanged;
   final ValueChanged<bool>? onAutoNextChapterChanged;
@@ -52,6 +55,9 @@ class SettingsSheet extends StatefulWidget {
     required this.settings,
     this.paper,
     this.onFontSizeChanged,
+    this.onLineHeightChanged,
+    this.onLongPressImageChanged,
+    this.onlineSettingsBuilder,
     this.onDirectionChanged,
     this.onAutoNextChapterChanged,
     this.onMarginsChanged,
@@ -111,6 +117,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   String _pageTurnLabel(ReaderStrings s, ReaderPageTurn pageTurn) {
     return switch (pageTurn) {
       ReaderPageTurn.none => s.pageTurnNone,
+      ReaderPageTurn.instant => s.pageTurnInstant,
       ReaderPageTurn.cover => s.pageTurnCover,
       ReaderPageTurn.coverFade => s.pageTurnCoverFade,
       ReaderPageTurn.curl => s.pageTurnCurl,
@@ -227,6 +234,45 @@ class _SettingsSheetState extends State<SettingsSheet> {
               ),
             ],
           ),
+          Row(
+            children: [
+              Text(s.lineHeight),
+              Expanded(
+                child: Slider(
+                  value: _settings.lineHeight
+                      .clamp(readerMinLineHeight, readerMaxLineHeight)
+                      .toDouble(),
+                  min: readerMinLineHeight,
+                  max: readerMaxLineHeight,
+                  divisions:
+                      ((readerMaxLineHeight - readerMinLineHeight) * 10)
+                          .round(),
+                  label: _settings.lineHeight.toStringAsFixed(1),
+                  onChanged: (value) {
+                    final next = (value * 10).round() / 10;
+                    setState(
+                      () => _settings = _settings.copyWith(lineHeight: next),
+                    );
+                    widget.onLineHeightChanged?.call(next);
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (widget.onlineSettingsBuilder != null)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_outlined),
+              title: Text(s.onlineSettings),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                final builder = widget.onlineSettingsBuilder!;
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: builder),
+                );
+              },
+            ),
           if (fontFamilies != null && fontFamilies.isNotEmpty) ...[
             const Divider(),
             Text(s.fontFamily, style: titleStyle),
@@ -366,6 +412,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
             title: Text(s.allowTextSelection),
             subtitle: Text(s.allowTextSelectionHint),
             onChanged: _updateAllowTextSelection,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _settings.longPressImage,
+            title: Text(s.longPressImage),
+            subtitle: Text(s.longPressImageHint),
+            onChanged: (value) {
+              setState(
+                () => _settings = _settings.copyWith(longPressImage: value),
+              );
+              widget.onLongPressImageChanged?.call(value);
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

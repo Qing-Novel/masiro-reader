@@ -21,6 +21,9 @@ enum ReaderDirection {
 /// Horizontal page-turn animations.
 enum ReaderPageTurn {
   none,
+
+  /// No animation: taps and swipes jump directly to the target page.
+  instant,
   cover,
   coverFade,
 
@@ -39,6 +42,9 @@ enum ReaderPageTurn {
   }
 }
 
+/// Default line-height multiplier for reader text.
+const double readerDefaultLineHeight = 1.43;
+
 class ReaderSettings extends Equatable {
   final ReaderDirection direction;
 
@@ -46,6 +52,15 @@ class ReaderSettings extends Equatable {
   final bool perNovel;
 
   final bool autoNextChapter;
+
+  /// Long-press an image to open it. Off means a single tap opens it.
+  /// The default is false for backward compatibility with the original
+  /// tap-to-open image callback.
+  final bool longPressImage;
+
+  /// Text line-height multiplier.
+  final double lineHeight;
+
   final double horizontalMargin;
   final double verticalMargin;
   final bool volumeKeysPageTurn;
@@ -59,6 +74,8 @@ class ReaderSettings extends Equatable {
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
+    this.longPressImage = false,
+    this.lineHeight = readerDefaultLineHeight,
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
     this.volumeKeysPageTurn = true,
@@ -73,6 +90,8 @@ class ReaderSettings extends Equatable {
     ReaderDirection? direction,
     bool? perNovel,
     bool? autoNextChapter,
+    bool? longPressImage,
+    double? lineHeight,
     double? horizontalMargin,
     double? verticalMargin,
     bool? volumeKeysPageTurn,
@@ -86,6 +105,8 @@ class ReaderSettings extends Equatable {
       direction: direction ?? this.direction,
       perNovel: perNovel ?? this.perNovel,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      longPressImage: longPressImage ?? this.longPressImage,
+      lineHeight: lineHeight ?? this.lineHeight,
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
@@ -102,6 +123,8 @@ class ReaderSettings extends Equatable {
         direction,
         perNovel,
         autoNextChapter,
+        longPressImage,
+        lineHeight,
         horizontalMargin,
         verticalMargin,
         volumeKeysPageTurn,

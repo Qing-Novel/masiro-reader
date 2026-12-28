@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:masiro_reader/src/content/reader_content.dart';
 import 'package:masiro_reader/src/models/reader_position.dart';
+import 'package:masiro_reader/src/localization/reader_strings.dart';
 import 'package:masiro_reader/src/models/reader_settings.dart';
 import 'package:masiro_reader/src/render/chapter_content_horizontal.dart';
 import 'package:masiro_reader/src/render/chapter_content_scroll.dart';
@@ -24,7 +26,12 @@ class ReaderView extends StatelessWidget {
   final ValueChanged<bool>? onBoundary;
   final bool Function(bool next)? canSwitchChapter;
   final ValueChanged<String>? onImageTap;
+
+  /// Optional live value so an already-mounted image page follows setting
+  /// changes without waiting for the PageView body cache to be rebuilt.
+  final ValueListenable<bool>? longPressImageListenable;
   final VoidCallback? onCenterTap;
+  final ReaderStrings? strings;
   final void Function(int current, int total)? onPageChanged;
   final bool openAtEnd;
   final int restoreToken;
@@ -62,7 +69,9 @@ class ReaderView extends StatelessWidget {
     this.onBoundary,
     this.canSwitchChapter,
     this.onImageTap,
+    this.longPressImageListenable,
     this.onCenterTap,
+    this.strings,
     this.onPageChanged,
     this.openAtEnd = false,
     this.restoreToken = 0,
@@ -98,11 +107,15 @@ class ReaderView extends StatelessWidget {
             position: position,
             direction: settings.direction,
             fontSize: fontSize,
+            lineHeight: settings.lineHeight,
+            longPressImage: settings.longPressImage,
+            longPressImageListenable: longPressImageListenable,
             onPositionChange: onPositionChange ?? (_) {},
             onBoundary: onBoundary ?? (_) {},
             onPageChanged: onPageChanged,
             canSwitchChapter: canSwitchChapter,
             onCenterTap: onCenterTap,
+            strings: strings,
             onImageTap: onImageTap,
             pageTurn: settings.pageTurn,
             pageTopBar: pageTopBar,
@@ -139,6 +152,9 @@ class ReaderView extends StatelessWidget {
               onPositionChange: onPositionChange,
               onProgressChanged: onProgressChanged,
               fontSize: fontSize,
+              lineHeight: settings.lineHeight,
+              longPressImage: settings.longPressImage,
+              longPressImageListenable: longPressImageListenable,
               restoreToken: restoreToken,
               showOriginalBlank: settings.showOriginalBlank,
               searchHighlights: searchHighlights,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `ReaderPageTurn.instant` (no-animation page turns).
+- Add `ReaderSettings.lineHeight` and a settings controls for text line height.
+- Add `ReaderSettings.longPressImage` (tap-to-open remains the default; hosts can opt into long-press and provide a live `ValueListenable`).
+- Add first/last chapter boundary hints and vertical text for the horizontal edge.
+- Fix last-chapter page-turn lock; desktop bottom bar uses compact right-aligned actions.
+- Add optional single online-settings entry via `ReaderScaffold.onlineSettingsBuilder`; host supplies its own site page and fields.
+- Add missing `ReaderStrings` entries for these controls and boundary messages.
 - Add `ReaderPaper.fixedTurnBackground` (default `false`) and the paper-settings switch: built-in paper and custom image backgrounds follow the page during cover/depth/translate turns, or stay fixed when enabled. The host persists the flag.
 - Add in-text search: `TextSearchRange`, `findReaderSearchHits`, `ReaderSearchHit`, search rendering merged with ruby/link spans.
 - Add `ReaderSearchSheet`, `ReaderSearchResult`, `ReaderSearchHighlight` and `ReaderSearchController` for a reusable search panel and highlight state.

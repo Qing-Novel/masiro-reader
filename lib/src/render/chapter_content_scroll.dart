@@ -1,14 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro_reader/src/reader_debug.dart';
 import 'package:flutter/rendering.dart';
 import 'package:masiro_reader/src/content/reader_content.dart';
 import 'package:masiro_reader/src/models/reader_position.dart';
+import 'package:masiro_reader/src/models/reader_settings.dart';
 import 'package:masiro_reader/src/helper.dart';
 import 'package:masiro_reader/src/platform.dart';
 import 'package:masiro_reader/src/reader_font.dart';
 import 'package:masiro_reader/src/text/render.dart';
 import 'package:masiro_reader/src/render/ruby_text.dart';
 import 'package:masiro_reader/src/widgets/cached_image.dart';
+import 'package:masiro_reader/src/widgets/reader_image_gesture.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class ChapterContentScroll extends StatefulWidget {
@@ -20,6 +23,13 @@ class ChapterContentScroll extends StatefulWidget {
   final ReaderPosition position;
   final void Function(ReaderPosition position)? onPositionChange;
   final int fontSize;
+
+  /// Text line-height multiplier.
+  final double lineHeight;
+
+  /// Whether images open on long press instead of tap.
+  final bool longPressImage;
+  final ValueListenable<bool>? longPressImageListenable;
 
   /// Called when a body image is tapped. The host can open its own viewer.
   final ValueChanged<String>? onImageTap;
@@ -47,6 +57,9 @@ class ChapterContentScroll extends StatefulWidget {
     this.onImageTap,
     this.onProgressChanged,
     required this.fontSize,
+    this.lineHeight = readerDefaultLineHeight,
+    this.longPressImage = false,
+    this.longPressImageListenable,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
     this.searchHighlights,
@@ -61,10 +74,12 @@ class ChapterContentScroll extends StatefulWidget {
 class ChapterContentScrollState extends State<ChapterContentScroll> {
   /// 点击正文图片：全屏查看（复用详情页封面的查看器，带返回/下载/黑底）。
   Widget _buildImage(BuildContext context, ReaderImage image, Size windowSize) {
-    return GestureDetector(
-      onTap: widget.onImageTap == null
+    return ReaderImageGesture(
+      onOpen: widget.onImageTap == null
           ? null
           : () => widget.onImageTap!(image.src),
+      longPressImage: widget.longPressImage,
+      listenable: widget.longPressImageListenable,
       child: CachedImage(
         url: image.src,
         // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。
@@ -556,6 +571,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final defaultTextStyle = DefaultTextStyle.of(context).style;
     style = defaultTextStyle.copyWith(
       fontSize: effectiveReaderFontSize(context, widget.fontSize),
+      height: widget.lineHeight,
     );
     final viewportSize = MediaQuery.sizeOf(context);
     final sizeChanged =
@@ -627,6 +643,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.fontSize != widget.fontSize ||
+        oldWidget.lineHeight != widget.lineHeight ||
         oldWidget.showOriginalBlank != widget.showOriginalBlank) {
       final defaultTextStyle = DefaultTextStyle.of(context).style;
       style = defaultTextStyle.copyWith(

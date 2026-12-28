@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro_reader/src/platform.dart';
 import 'package:masiro_reader/src/reader_debug.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:masiro_reader/src/content/reader_content.dart';
 import 'package:masiro_reader/src/models/reader_position.dart';
+import 'package:masiro_reader/src/localization/reader_strings.dart';
 import 'package:masiro_reader/src/models/reader_settings.dart';
 import 'package:masiro_reader/src/reader_font.dart';
 import 'package:masiro_reader/src/theme/reader_paper.dart';
@@ -18,6 +20,7 @@ import 'package:masiro_reader/src/render/corner_peel.dart';
 import 'package:masiro_reader/src/render/page_edge_shadow.dart';
 import 'package:masiro_reader/src/render/ruby_text.dart';
 import 'package:masiro_reader/src/widgets/cached_image.dart';
+import 'package:masiro_reader/src/widgets/reader_image_gesture.dart';
 
 class ChapterContentHorizontal extends StatefulWidget {
   final ReaderContent content;
@@ -25,6 +28,16 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ReaderPosition position;
   final ReaderDirection direction;
   final int fontSize;
+
+  /// Text line-height multiplier.
+  final double lineHeight;
+
+  /// Whether images open on long press instead of tap.
+  final bool longPressImage;
+
+  /// Optional live value for [longPressImage] so already-cached pages update.
+  final ValueListenable<bool>? longPressImageListenable;
+
   final ValueChanged<ReaderPosition> onPositionChange;
   final ValueChanged<bool> onBoundary;
 
@@ -48,6 +61,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 仅在切换阅读方向时递增，避免滚动/进度更新导致反复重置。
   final int restoreToken;
   final VoidCallback? onCenterTap;
+
+  /// Optional localization strings for the boundary hint.
+  final ReaderStrings? strings;
 
   /// 文内搜索高亮区间：elementIndex -> 元素内绝对字符区间。
   final Map<int, List<TextSearchRange>>? searchHighlights;
@@ -78,12 +94,16 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.position,
     required this.direction,
     required this.fontSize,
+    this.lineHeight = readerDefaultLineHeight,
+    this.longPressImage = false,
+    this.longPressImageListenable,
     required this.onPositionChange,
     required this.onBoundary,
     this.onImageTap,
     this.onPageChanged,
     this.canSwitchChapter,
     this.onCenterTap,
+    this.strings,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -109,6 +129,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
+  double? _lastLineHeight;
   String? _lastFontFamily;
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
@@ -169,6 +190,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   bool get _isPeelMode => widget.pageTurn == ReaderPageTurn.peel;
 
+  /// 无动画：点击/滑动直接换页。
+  bool get _isInstant => widget.pageTurn == ReaderPageTurn.instant;
+
+  double _instantDrag = 0;
+
   /// 角掀仿真保留可见的翻折过程，但不拖沓；连按时另用更短时长。
   Duration get _turnDuration => _isPeelMode
       ? const Duration(milliseconds: 380)
@@ -176,6 +202,19 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   Curve get _turnCurve =>
       _isPeelMode ? Curves.easeInOutCubic : Curves.easeOut;
+
+  Future<void> _turnToPage(
+    PageController controller,
+    int target, {
+    required Duration duration,
+    required Curve curve,
+  }) {
+    if (_isInstant) {
+      controller.jumpToPage(target);
+      return Future<void>.value();
+    }
+    return controller.animateToPage(target, duration: duration, curve: curve);
+  }
 
   void _onFontFamilyChanged() {
     if (mounted) {
@@ -319,10 +358,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if ((controller.page ?? 1).round() == target) {
       return;
     }
-    controller.animateToPage(
-      target,
-      duration: _turnDuration,
-      curve: _turnCurve,
+    unawaited(
+      _turnToPage(
+        controller,
+        target,
+        duration: _turnDuration,
+        curve: _turnCurve,
+      ),
     );
   }
 
@@ -394,6 +436,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (controller == null ||
         !controller.hasClients ||
         mode == ReaderPageTurn.none ||
+        mode == ReaderPageTurn.instant ||
         mode == ReaderPageTurn.peel) {
       if (turnEdgeNotifier.value.alpha != 0) {
         turnEdgeNotifier.value = TurnEdge.none;
@@ -542,6 +585,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return false;
     }
     _lastBoundaryAt = now;
+    if (!_canSwitch(next)) {
+      widget.onBoundary(next);
+      return false;
+    }
     _switching = true;
     widget.onBoundary(next);
     // 一旦开始切章就锁住所有翻页/触摸；等新章节内容回来后 didUpdateWidget
@@ -615,8 +662,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _keyTurnInFlight = true;
     final token = ++_keyTurnToken;
     unawaited(
-      controller
-          .animateToPage(
+      _turnToPage(
+            controller,
             target,
             duration: rapid
                 ? const Duration(milliseconds: 160)
@@ -730,6 +777,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             effectiveReaderFontSize(context, _fontSize);
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: effectiveFontSize,
+          height: widget.lineHeight,
           fontFamily: activeReaderFontFamily,
         );
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
@@ -749,6 +797,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         if (_pages.isEmpty ||
             _lastSize != size ||
             _lastFontSize != effectiveFontSize ||
+            _lastLineHeight != widget.lineHeight ||
             _lastFontFamily != activeReaderFontFamily ||
             _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
@@ -774,6 +823,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
           _lastFontSize = effectiveFontSize;
+          _lastLineHeight = widget.lineHeight;
           _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
           _pages = paginateChapter(
@@ -805,7 +855,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           clipBehavior: Clip.none,
           controller: controller,
           reverse: rtl,
-          physics: _switching
+          physics: _switching || _isInstant
               ? const NeverScrollableScrollPhysics()
               : (_isPeelMode ? _peelPhysics : _boundaryPhysics),
           itemCount: _itemCount,
@@ -863,7 +913,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           onPointerCancel: (_) {
             _lastPointerPosition.value = null;
           },
-          child: pageView,
+          child: GestureDetector(
+            onHorizontalDragStart: _isInstant ? (_) => _instantDrag = 0 : null,
+            onHorizontalDragUpdate: _isInstant
+                ? (details) => _instantDrag += details.delta.dx
+                : null,
+            onHorizontalDragEnd: _isInstant
+                ? (_) {
+                    if (_instantDrag.abs() < 24) {
+                      return;
+                    }
+                    _suppressStableAnchor = false;
+                    turnPage((_instantDrag < 0) != rtl);
+                  }
+                : null,
+            child: pageView,
+          ),
         );
 
         return NotificationListener<ScrollNotification>(
@@ -939,6 +1004,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                               rtl: rtl,
                               phase: _pull.phase,
                               ready: _pull.ready,
+                              canSwitch: _canSwitch(_pull.next),
+                              strings: widget.strings,
                             ),
                           ),
                         ),
@@ -1098,16 +1165,19 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               return _ReaderImagePage(
                 src: src,
                 onImageTap: widget.onImageTap,
+                longPressImage: widget.longPressImage,
+                longPressImageListenable: widget.longPressImageListenable,
               );
             }
             return SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.contain,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.onImageTap == null
+                child: ReaderImageGesture(
+                  onOpen: widget.onImageTap == null
                       ? null
                       : () => widget.onImageTap!(element.src),
+                  longPressImage: widget.longPressImage,
+                  listenable: widget.longPressImageListenable,
                   child: CachedImage(
                     url: element.src,
                     fit: BoxFit.contain,
@@ -1314,6 +1384,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             }
             return opaque;
           case ReaderPageTurn.none:
+          case ReaderPageTurn.instant:
             return content;
         }
       },
@@ -1363,10 +1434,14 @@ class _PageBgClipper extends CustomClipper<Rect> {
 class _ReaderImagePage extends StatefulWidget {
   final String src;
   final ValueChanged<String>? onImageTap;
+  final bool longPressImage;
+  final ValueListenable<bool>? longPressImageListenable;
 
   const _ReaderImagePage({
     required this.src,
     this.onImageTap,
+    this.longPressImage = false,
+    this.longPressImageListenable,
   });
 
   @override
@@ -1411,11 +1486,12 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
       children: [
         FittedBox(
           fit: BoxFit.contain,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onImageTap == null
+          child: ReaderImageGesture(
+            onOpen: widget.onImageTap == null
                 ? null
                 : () => widget.onImageTap!(src),
+            longPressImage: widget.longPressImage,
+            listenable: widget.longPressImageListenable,
             child: CachedImage(
               url: src,
               fit: BoxFit.contain,
