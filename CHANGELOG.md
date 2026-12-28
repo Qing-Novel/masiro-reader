@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Add `ReaderPageTurn.instant` (no-animation page turns).
 - Add `ReaderSettings.lineHeight` and a settings controls for text line height.
